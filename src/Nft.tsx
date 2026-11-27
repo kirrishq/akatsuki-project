@@ -3,12 +3,12 @@ const src = '/assets/kling_20261127_VIDEO_animate_1829_0.mp4'
 export default function Nft() {
  const ref = useRef<HTMLVideoElement>(null)
  useEffect(() => {
- const v = ref.current!; let prev: number | null = null; let target = 0; let busy = false; let frameId = 0; let direction: 1 | -1 = 1; let pauseUntil = 0; let lastFrame = 0
+ const v = ref.current!; let prev: number | null = null; let target = 0; let busy = false; let frameId = 0; let direction: 1 | -1 = 1; let pauseUntil = 0; let lastFrame = 0; let playbackUnlockPending = false; let playbackUnlocked = false
  const touchDevice = window.matchMedia('(hover: none), (pointer: coarse)').matches || navigator.maxTouchPoints > 0 || window.innerWidth <= 800
  const seek = () => { if (busy || !Number.isFinite(v.duration) || Math.abs(v.currentTime-target)<.015) return; busy=true; v.currentTime=target }
  const done = () => {busy=false; seek()}
  const move = (e: MouseEvent) => {if(prev!==null && Number.isFinite(v.duration)) {target=Math.max(0,Math.min(v.duration-.03,target+(e.clientX-prev)/innerWidth*.8*v.duration));seek()} prev=e.clientX}
- const reverseFromEnd = (now: number) => { if (!touchDevice || !Number.isFinite(v.duration)) return; v.pause(); v.currentTime = Math.max(0, v.duration - .06); direction = -1; pauseUntil = now + 1000; lastFrame = now }
+ const reverseFromEnd = (now: number) => { if (!touchDevice || !Number.isFinite(v.duration)) return; v.pause(); v.autoplay = false; v.currentTime = Math.max(0, v.duration - .06); direction = -1; pauseUntil = now + 1000; lastFrame = now }
  const handleEnded = () => reverseFromEnd(performance.now())
  const mobileLoop = (now: number) => {
   if (!touchDevice) return
@@ -34,12 +34,16 @@ export default function Nft() {
   frameId = requestAnimationFrame(mobileLoop)
  }
  const unlockMobilePlayback = () => {
-  if (!touchDevice) return
+  if (!touchDevice || playbackUnlockPending || playbackUnlocked) return
+  playbackUnlockPending = true
   v.muted = true
-  void v.play().catch(() => {})
+  const playAttempt = v.play()
+  if (playAttempt) playAttempt.then(() => { playbackUnlocked = true }).catch(() => { playbackUnlockPending = false })
+  else { playbackUnlocked = true; playbackUnlockPending = false }
   startMobileLoop()
  }
  if (!touchDevice) { v.autoplay = false; v.pause(); window.addEventListener('mousemove',move) }
+ else v.autoplay = false
  v.addEventListener('seeked',done)
  if (touchDevice) {
   v.addEventListener('loadedmetadata',startMobileLoop)
