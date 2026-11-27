@@ -14,10 +14,10 @@ Three sections: cinematic hero, light rounded story panel with character portrai
 - src/index.css contains NFT layout and mobile styles alongside legacy agency styles.
 - src/App.tsx is the previous Mainframe agency page, currently unused.
 - index.html loads Helvetica Now heading/body fonts from onlinewebfonts.
-- public/assets contains the original 3-second MP4. It is included in this package.
+- public/assets contains the original 3-second MP4 and `rei-card.jpg` for the light story panel.
 
 ## Important behavior
-The hero video is paused and scrubs on horizontal mouse movement on desktop. On touch/coarse-pointer devices it runs forward and backward with a one-second pause at each turn. Seek requests are queued to avoid flooding. Do not add an opaque fallback above the video.
+The hero video is paused and scrubs on horizontal mouse movement on desktop. On touch/coarse-pointer devices it starts from the end, runs backward and forward with a 0.3-second pause at each turn, and uses manual frame seeking for stable mobile playback. Seek requests are queued to avoid flooding. Do not add an opaque fallback above the video.
 
 ## Verification and remaining work
 Latest npm run build passed and the production deployment was checked at a 390×844 mobile viewport. Mint supply and release date are intentionally TBA; no invented trading volume or owners. Original video includes a Kling watermark.
