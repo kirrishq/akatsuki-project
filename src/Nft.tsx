@@ -147,7 +147,11 @@ export default function Nft() {
   const galleryDragged = useRef(false)
   const settledGalleryIndex = useRef(4)
   const scrambleFrame = useRef(0)
+  const modalPointerX = useRef<number | null>(null)
+  const modalClosingTimer = useRef<number | null>(null)
+  const modalScrollY = useRef(0)
   const [selectedPiece, setSelectedPiece] = useState<(typeof galleryItems)[number] | null>(null)
+  const [modalClosing, setModalClosing] = useState(false)
   const [galleryPos, setGalleryPos] = useState(4)
   const [galleryVisible, setGalleryVisible] = useState(false)
   const [galleryTitle, setGalleryTitle] = useState<string>(galleryItems[4].name)
@@ -286,16 +290,80 @@ export default function Nft() {
     }
   }, [])
 
+  const stepSelectedPiece = (direction: number) => {
+    setSelectedPiece((current) => {
+      if (!current) return current
+      const index = galleryItems.findIndex((piece) => piece.code === current.code)
+      return galleryItems[mod(index + direction, galleryItems.length)]
+    })
+  }
+
+  const closeModal = () => {
+    if (!selectedPiece || modalClosing) return
+    setModalClosing(true)
+    if (modalClosingTimer.current) window.clearTimeout(modalClosingTimer.current)
+    modalClosingTimer.current = window.setTimeout(() => {
+      setSelectedPiece(null)
+      setModalClosing(false)
+      modalClosingTimer.current = null
+    }, 480)
+  }
+
   useEffect(() => {
     if (!selectedPiece) return
 
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelectedPiece(null)
+    const handleModalKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeModal()
+      if (event.key === 'ArrowRight') stepSelectedPiece(1)
+      if (event.key === 'ArrowLeft') stepSelectedPiece(-1)
     }
 
-    document.addEventListener('keydown', handleEscape)
-    return () => document.removeEventListener('keydown', handleEscape)
-  }, [selectedPiece])
+    document.addEventListener('keydown', handleModalKey)
+    return () => document.removeEventListener('keydown', handleModalKey)
+  }, [selectedPiece, modalClosing])
+
+  useEffect(() => {
+    if (!selectedPiece) return
+
+    const body = document.body
+    const html = document.documentElement
+    const previous = {
+      bodyOverflow: body.style.overflow,
+      bodyPosition: body.style.position,
+      bodyTop: body.style.top,
+      bodyLeft: body.style.left,
+      bodyRight: body.style.right,
+      bodyWidth: body.style.width,
+      htmlOverflow: html.style.overflow,
+      htmlScrollBehavior: html.style.scrollBehavior,
+    }
+
+    modalScrollY.current = window.scrollY
+    body.style.overflow = 'hidden'
+    body.style.position = 'fixed'
+    body.style.top = `-${modalScrollY.current}px`
+    body.style.left = '0'
+    body.style.right = '0'
+    body.style.width = '100%'
+    html.style.overflow = 'hidden'
+
+    return () => {
+      body.style.overflow = previous.bodyOverflow
+      body.style.position = previous.bodyPosition
+      body.style.top = previous.bodyTop
+      body.style.left = previous.bodyLeft
+      body.style.right = previous.bodyRight
+      body.style.width = previous.bodyWidth
+      html.style.overflow = previous.htmlOverflow
+      html.style.scrollBehavior = 'auto'
+      window.scrollTo(0, modalScrollY.current)
+      window.requestAnimationFrame(() => { html.style.scrollBehavior = previous.htmlScrollBehavior })
+    }
+  }, [Boolean(selectedPiece)])
+
+  useEffect(() => () => {
+    if (modalClosingTimer.current) window.clearTimeout(modalClosingTimer.current)
+  }, [])
 
   useEffect(() => {
     let frame = 0
@@ -309,9 +377,17 @@ export default function Nft() {
         const easing = 1 - Math.pow(1 - 0.12, dt)
         galleryPosition.current += delta * easing
         setGalleryPos(galleryPosition.current)
-        settledGalleryIndex.current = -1
-        scrambleFrame.current += 1
-        if (scrambleFrame.current % 3 === 0) setGalleryTitle(randomGalleryCode())
+        if (Math.abs(delta) > 0.45) {
+          settledGalleryIndex.current = -1
+          scrambleFrame.current += 1
+          if (scrambleFrame.current % 2 === 0) setGalleryTitle(randomGalleryCode())
+        } else {
+          const index = mod(Math.round(galleryTarget.current), galleryItems.length)
+          if (settledGalleryIndex.current !== index) {
+            settledGalleryIndex.current = index
+            setGalleryTitle(galleryItems[index].name)
+          }
+        }
       } else {
         const index = mod(Math.round(galleryPosition.current), galleryItems.length)
         if (settledGalleryIndex.current !== index) {
@@ -349,21 +425,22 @@ export default function Nft() {
   const handleGalleryPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     pointerX.current = event.clientX
     galleryDragged.current = false
-    event.currentTarget.setPointerCapture(event.pointerId)
   }
 
   const handleGalleryPointerMove = (event: React.PointerEvent<HTMLElement>) => {
     if (pointerX.current === null) return
     const delta = event.clientX - pointerX.current
-    if (Math.abs(delta) > 3) {
+    if (Math.abs(delta) > 7) {
       galleryDragged.current = true
+      if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId)
       const width = galleryRef.current?.getBoundingClientRect().width || window.innerWidth
       moveGallery((-delta / width) * 6.16)
       pointerX.current = event.clientX
     }
   }
 
-  const handleGalleryPointerUp = () => {
+  const handleGalleryPointerUp = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
     pointerX.current = null
   }
 
@@ -475,7 +552,6 @@ export default function Nft() {
                 }}
                 aria-label={`Open ${piece.name}, ${piece.code}`}
               >
-                <span className="nft-gallery-card-label">{piece.name}</span>
                 <span className="nft-gallery-card-image">
                   <img src={piece.src} alt={`${piece.name}, a Rei collectible`} loading={index < 6 ? 'eager' : 'lazy'} />
                   <span className={`nft-gallery-glitch ${galleryVisible ? 'is-revealed' : ''}`} aria-hidden="true">
@@ -506,17 +582,25 @@ export default function Nft() {
 
       {selectedPiece && (
         <div
-          className="nft-gallery-modal"
+          className={`nft-gallery-modal ${modalClosing ? 'is-closing' : ''}`}
           role="dialog"
           aria-modal="true"
           aria-label={`${selectedPiece.name} details`}
           onClick={(event) => {
-            if (event.target === event.currentTarget) setSelectedPiece(null)
+            if (event.target === event.currentTarget) closeModal()
           }}
+          onPointerDown={(event) => { modalPointerX.current = event.clientX }}
+          onPointerUp={(event) => {
+            if (modalPointerX.current === null || modalClosing) return
+            const distance = event.clientX - modalPointerX.current
+            modalPointerX.current = null
+            if (Math.abs(distance) > 48) stepSelectedPiece(distance < 0 ? 1 : -1)
+          }}
+          onPointerCancel={() => { modalPointerX.current = null }}
         >
           <div className="nft-gallery-modal-card">
-            <button type="button" className="nft-gallery-modal-close" onClick={() => setSelectedPiece(null)} aria-label="Close artwork details">Close <span>×</span></button>
-            <div className="nft-gallery-modal-art">
+            <button type="button" className="nft-gallery-modal-close" onClick={closeModal} aria-label="Close artwork details">Close <span>×</span></button>
+            <div className="nft-gallery-modal-art" key={selectedPiece.code}>
               <img src={selectedPiece.src} alt={`${selectedPiece.name}, a Rei collectible`} />
               <span className="nft-gallery-glitch is-revealed" aria-hidden="true">
                 {Array.from({ length: 35 }, (_, block) => <i key={block} style={{ animationDelay: `${(block * 9) % 350}ms` }} />)}
