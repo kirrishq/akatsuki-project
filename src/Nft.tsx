@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const src = '/assets/kling_20261127_VIDEO_animate_1829_0.mp4'
 const portraitSrc = '/assets/rei-card.jpg'
@@ -11,6 +11,45 @@ const features: Array<{ icon: IconKind; title: string; copy: string }> = [
   { icon: 'myth', title: 'Myth meets machine', copy: 'Ancient samurai spirit. A world beyond the human.' },
   { icon: 'next', title: 'The next chapter', copy: 'An art universe, unfolding one story at a time.' },
 ]
+
+const galleryItems = [
+  {
+    src: '/assets/nft-gallery/rei-ash.jpg',
+    code: 'REI / 001',
+    name: 'Ash Veil',
+    descriptor: 'The first ember after the dark.',
+  },
+  {
+    src: '/assets/nft-gallery/rei-red-tide.jpg',
+    code: 'REI / 002',
+    name: 'Red Tide',
+    descriptor: 'A blade drawn beneath the eclipse.',
+  },
+  {
+    src: '/assets/nft-gallery/rei-moon-sentinel.jpg',
+    code: 'REI / 003',
+    name: 'Moon Sentinel',
+    descriptor: 'The guardian keeps watch at the edge of dawn.',
+  },
+  {
+    src: '/assets/nft-gallery/rei-blood-oath.jpg',
+    code: 'REI / 004',
+    name: 'Blood Oath',
+    descriptor: 'One promise. One unbroken line.',
+  },
+  {
+    src: '/assets/nft-gallery/rei-digital-ghost.jpg',
+    code: 'REI / 005',
+    name: 'Digital Ghost',
+    descriptor: 'A soul moving through the machine.',
+  },
+  {
+    src: '/assets/nft-gallery/rei-winter.jpg',
+    code: 'REI / 006',
+    name: 'Winter Rei',
+    descriptor: 'Stillness before the next strike.',
+  },
+] as const
 
 function AnimatedIcon({ kind }: { kind: IconKind }) {
   if (kind === 'canvas') {
@@ -65,6 +104,7 @@ function AnimatedIcon({ kind }: { kind: IconKind }) {
 
 export default function Nft() {
   const ref = useRef<HTMLVideoElement>(null)
+  const [selectedPiece, setSelectedPiece] = useState<(typeof galleryItems)[number] | null>(null)
 
   useEffect(() => {
     const v = ref.current!
@@ -200,6 +240,17 @@ export default function Nft() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!selectedPiece) return
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedPiece(null)
+    }
+
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [selectedPiece])
+
   return (
     <main className="nft">
       <section className="nft-hero" id="top">
@@ -248,6 +299,34 @@ export default function Nft() {
         </div>
       </section>
 
+      <section className="nft-gallery" id="gallery" aria-labelledby="gallery-title">
+        <div className="nft-gallery-copy">
+          <p className="nft-gallery-eyebrow">THE REI ARCHIVE / 001—006</p>
+          <h2 id="gallery-title">Six faces of<br /><em>one legend.</em></h2>
+          <p>Each piece is a different signal from the same soul — captured between the last night and the first light. Select a card to step inside its frame.</p>
+        </div>
+
+        <div className="nft-gallery-stage" aria-label="Rei NFT collection">
+          {galleryItems.map((piece, index) => (
+            <button
+              key={piece.code}
+              type="button"
+              className={`nft-gallery-card nft-gallery-card--${index}`}
+              onClick={() => setSelectedPiece(piece)}
+              aria-label={`Open ${piece.name}, ${piece.code}`}
+            >
+              <span className="nft-gallery-card-image">
+                <img src={piece.src} alt={`${piece.name}, a Rei collectible`} loading="lazy" />
+              </span>
+              <span className="nft-gallery-card-meta">
+                <span>{piece.code}</span>
+                <strong>{piece.name}</strong>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="nft-genesis" id="genesis">
         <div className="genesis-head">
           <div><h2>A small beginning.<br /><em>A boundless world.</em></h2></div>
@@ -260,6 +339,28 @@ export default function Nft() {
         </div>
         <footer><a className="logo" href="#top">✥ AKATSUKI®</a><p>A fictional world. An original digital art concept.</p><a href="#top">Back to the dawn ↑</a></footer>
       </section>
+
+      {selectedPiece && (
+        <div
+          className="nft-gallery-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${selectedPiece.name} details`}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setSelectedPiece(null)
+          }}
+        >
+          <div className="nft-gallery-modal-card">
+            <button type="button" className="nft-gallery-modal-close" onClick={() => setSelectedPiece(null)} aria-label="Close artwork details">Close <span>×</span></button>
+            <img src={selectedPiece.src} alt={`${selectedPiece.name}, a Rei collectible`} />
+            <div className="nft-gallery-modal-copy">
+              <p>{selectedPiece.code}</p>
+              <h2>{selectedPiece.name}</h2>
+              <span>{selectedPiece.descriptor}</span>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   )
 }
