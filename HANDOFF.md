@@ -10,17 +10,17 @@ Three sections: cinematic hero, light rounded story panel with character portrai
 
 ## Files
 - src/main.tsx imports src/Nft.tsx (active page).
-- src/Nft.tsx contains the three sections and mouse-controlled video seeking, sensitivity 0.8.
+- src/Nft.tsx contains the three sections, mouse-controlled video seeking at sensitivity 0.8, and a touch-device ping-pong loop.
 - src/index.css contains NFT layout and mobile styles alongside legacy agency styles.
 - src/App.tsx is the previous Mainframe agency page, currently unused.
 - index.html loads Helvetica Now heading/body fonts from onlinewebfonts.
 - public/assets contains the original 3-second MP4. It is included in this package.
 
 ## Important behavior
-The hero video is paused and scrubs on horizontal mouse movement. Seek requests are queued to avoid flooding. Never place an opaque fallback above a successfully loaded video: that previously hid the video.
+The hero video is paused and scrubs on horizontal mouse movement on desktop. On touch/coarse-pointer devices it runs forward and backward with a one-second pause at each turn. Seek requests are queued to avoid flooding. Do not add an opaque fallback above the video.
 
 ## Verification and remaining work
-Latest npm run build passed. The latest NFT layout has not yet been visually reviewed across desktop/mobile in the browser. Mint supply and release date are intentionally TBA; no invented trading volume or owners. Original video includes a Kling watermark.
+Latest npm run build passed and the production deployment was checked at a 390×844 mobile viewport. Mint supply and release date are intentionally TBA; no invented trading volume or owners. Original video includes a Kling watermark.
 
 ## Conversation continuity
 This is a concise project handoff, not a full chat export. The chat itself remains associated with the user's ChatGPT/Codex account; availability in another client should be checked there. Open this folder on the next computer and ask the assistant to read this file before continuing.
