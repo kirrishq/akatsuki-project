@@ -75,11 +75,6 @@ const galleryItems = [
   },
 ] as const
 
-type GalleryMode = 'strip' | 'grid'
-type GalleryPalette = 'mono' | 'red' | 'green' | 'yellow' | 'blue'
-
-const crossSrc = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261119_115952_fb332608-6f05-451c-9416-bbba87baffce.mp4'
-
 const mod = (value: number, length: number) => ((value % length) + length) % length
 const smoothstep = (edge0: number, edge1: number, value: number) => {
   const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)))
@@ -146,7 +141,6 @@ function AnimatedIcon({ kind }: { kind: IconKind }) {
 export default function Nft() {
   const ref = useRef<HTMLVideoElement>(null)
   const galleryRef = useRef<HTMLElement>(null)
-  const crossRef = useRef<HTMLVideoElement>(null)
   const galleryTarget = useRef(4)
   const galleryPosition = useRef(4)
   const pointerX = useRef<number | null>(null)
@@ -155,9 +149,7 @@ export default function Nft() {
   const scrambleFrame = useRef(0)
   const [selectedPiece, setSelectedPiece] = useState<(typeof galleryItems)[number] | null>(null)
   const [galleryPos, setGalleryPos] = useState(4)
-  const [galleryMode, setGalleryMode] = useState<GalleryMode>('strip')
-  const [galleryPalette, setGalleryPalette] = useState<GalleryPalette>('red')
-  const [galleryReveal, setGalleryReveal] = useState(0)
+  const [galleryVisible, setGalleryVisible] = useState(false)
   const [galleryTitle, setGalleryTitle] = useState<string>(galleryItems[4].name)
 
   useEffect(() => {
@@ -328,9 +320,6 @@ export default function Nft() {
         }
       }
 
-      if (crossRef.current) {
-        crossRef.current.playbackRate = Math.max(0.65, Math.min(2.8, 0.65 + Math.abs(delta) * 0.7))
-      }
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
@@ -344,8 +333,18 @@ export default function Nft() {
   const galleryActiveIndex = mod(Math.round(galleryPos), galleryItems.length)
 
   useEffect(() => {
-    setGalleryReveal((value) => value + 1)
-  }, [galleryActiveIndex])
+    const gallery = galleryRef.current
+    if (!gallery) return
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      setGalleryVisible(true)
+      observer.disconnect()
+    }, { threshold: 0.16 })
+
+    observer.observe(gallery)
+    return () => observer.disconnect()
+  }, [])
 
   const handleGalleryPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     pointerX.current = event.clientX
@@ -418,7 +417,7 @@ export default function Nft() {
 
       <section
         ref={galleryRef}
-        className={`nft-gallery nft-gallery--${galleryPalette}`}
+        className="nft-gallery"
         id="gallery"
         aria-labelledby="gallery-title"
         tabIndex={0}
@@ -437,41 +436,29 @@ export default function Nft() {
         onPointerUp={handleGalleryPointerUp}
         onPointerCancel={handleGalleryPointerUp}
       >
-        <div className="nft-gallery-rim" aria-hidden="true"><i /><i /><i /></div>
-        <div className="nft-gallery-microcopy">
-          <strong>REI.ARCHIVE</strong>
-          <span>Ten fragments of one digital legend.<br />Drag or scroll to move through the collection.</span>
+        <div className="nft-gallery-rim" aria-hidden="true" />
+        <div className="nft-gallery-heading">
+          <h2>One legend.<br /><em>Ten visions.</em></h2>
+          <p>Fragments of Rei moving between myth, memory and machine.</p>
         </div>
-        <div className="nft-gallery-view-toggle" role="group" aria-label="Gallery view">
-          <button type="button" className={galleryMode === 'strip' ? 'is-active' : ''} onClick={() => setGalleryMode('strip')}>LIST</button>
-          <span>/</span>
-          <button type="button" className={galleryMode === 'grid' ? 'is-active' : ''} onClick={() => setGalleryMode('grid')}>GRID</button>
-        </div>
-        <div className="nft-gallery-mark" aria-hidden="true">
-          <svg viewBox="0 0 40 48"><path d="M20 2v12m-8-5h16M20 14v7m-12 0h24M20 21v6m-7 6h14M20 27v17m-7 0 4-5m10 5-4-5" /><circle cx="20" cy="30" r="7" /><circle cx="20" cy="30" r="2.4" /></svg>
-          <span>零</span>
-        </div>
-        <span className="nft-gallery-about">AKATSUKI NFT STUDY</span>
 
-        <div className={`nft-gallery-stage nft-gallery-stage--${galleryMode}`} aria-label="Rei NFT collection">
+        <div className="nft-gallery-stage" aria-label="Rei NFT collection">
           {galleryItems.map((piece, index) => {
             let distance = index - galleryPos
             distance = mod(distance + galleryItems.length / 2, galleryItems.length) - galleryItems.length / 2
             const absoluteDistance = Math.abs(distance)
             const mobile = window.innerWidth < 760
             const normalizedDistance = absoluteDistance * 0.1786 * (mobile ? 1.6 : 1)
-            const top = (mobile ? 26 : 21.7) - 3 * smoothstep(0.3, 0.45, normalizedDistance)
-            const bottom = (mobile ? 60 : 65.9) - 13.5 * smoothstep(0.12, 0.39, normalizedDistance)
-            const cardStyle = galleryMode === 'strip'
-              ? {
-                  left: `calc(50% + ${distance * (mobile ? 33 : 17.86)}vw)`,
-                  top: `${top}%`,
-                  height: `${Math.max(8, bottom - top)}%`,
-                  transform: 'translateX(-50%)',
-                  zIndex: 20 - Math.round(absoluteDistance),
-                  opacity: absoluteDistance > 4.8 ? 0 : 1,
-                }
-                : undefined
+            const top = (mobile ? 31 : 25) - 3 * smoothstep(0.3, 0.45, normalizedDistance)
+            const bottom = (mobile ? 65 : 68.5) - 13.5 * smoothstep(0.12, 0.39, normalizedDistance)
+            const cardStyle = {
+              left: `calc(50% + ${distance * (mobile ? 33 : 17.86)}vw)`,
+              top: `${top}%`,
+              height: `${Math.max(8, bottom - top)}%`,
+              transform: 'translateX(-50%)',
+              zIndex: 20 - Math.round(absoluteDistance),
+              opacity: absoluteDistance > 4.8 ? 0 : 1,
+            }
             return (
               <button
                 key={piece.code}
@@ -491,7 +478,7 @@ export default function Nft() {
                 <span className="nft-gallery-card-label">{piece.name}</span>
                 <span className="nft-gallery-card-image">
                   <img src={piece.src} alt={`${piece.name}, a Rei collectible`} loading={index < 6 ? 'eager' : 'lazy'} />
-                  <span className="nft-gallery-glitch" key={`${galleryReveal}-${piece.code}`} aria-hidden="true">
+                  <span className={`nft-gallery-glitch ${galleryVisible ? 'is-revealed' : ''}`} aria-hidden="true">
                     {Array.from({ length: 35 }, (_, block) => <i key={block} style={{ animationDelay: `${((index * 11 + block * 7) % 35) * 12}ms` }} />)}
                   </span>
                 </span>
@@ -500,30 +487,8 @@ export default function Nft() {
           })}
         </div>
 
-        <button
-          type="button"
-          className="nft-gallery-cross"
-          aria-label="Jump through the Rei archive"
-          onClick={() => moveGallery(3 + Math.floor(Math.random() * 4))}
-        >
-          <video ref={crossRef} src={crossSrc} autoPlay muted loop playsInline crossOrigin="anonymous" />
-        </button>
         <h2 className="nft-gallery-title" id="gallery-title">{galleryTitle}</h2>
-        <div className="nft-gallery-rule"><i style={{ left: `${(galleryActiveIndex / (galleryItems.length - 1)) * 100}%` }} /></div>
         <span className="nft-gallery-footer-copy">EXPERIMENTS / REI</span>
-        <span className="nft-gallery-footer-brand">AKATSUKI</span>
-        <div className="nft-gallery-palette" aria-label="Gallery palette">
-          {(['mono', 'red', 'green', 'yellow', 'blue'] as GalleryPalette[]).map((palette) => (
-            <button
-              key={palette}
-              type="button"
-              className={galleryPalette === palette ? 'is-active' : ''}
-              aria-label={`Use ${palette} palette`}
-              aria-pressed={galleryPalette === palette}
-              onClick={() => setGalleryPalette(palette)}
-            >{galleryPalette === palette ? '▪ ' : ''}{palette}</button>
-          ))}
-        </div>
       </section>
 
       <section className="nft-genesis" id="genesis">
@@ -553,7 +518,7 @@ export default function Nft() {
             <button type="button" className="nft-gallery-modal-close" onClick={() => setSelectedPiece(null)} aria-label="Close artwork details">Close <span>×</span></button>
             <div className="nft-gallery-modal-art">
               <img src={selectedPiece.src} alt={`${selectedPiece.name}, a Rei collectible`} />
-              <span className="nft-gallery-glitch" aria-hidden="true">
+              <span className="nft-gallery-glitch is-revealed" aria-hidden="true">
                 {Array.from({ length: 35 }, (_, block) => <i key={block} style={{ animationDelay: `${(block * 9) % 350}ms` }} />)}
               </span>
             </div>
