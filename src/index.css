@@ -71,3 +71,58 @@ a:focus-visible {
     animation: none;
   }
 }
+
+/* Final visual refinements */
+.shade {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .72), transparent 75%),
+    linear-gradient(0deg, #080808 0%, rgba(8, 8, 8, .96) 16%, rgba(8, 8, 8, .52) 36%, transparent 60%);
+}
+
+.hero-copy .kicker {
+  font-size: 11px;
+  letter-spacing: 2.2px;
+}
+
+.intro > span {
+  order: 2;
+  border-right: 0;
+  border-left: 1px solid #777;
+  padding-right: 0;
+  padding-left: 24px;
+}
+
+.nft h2 em {
+  color: #858580;
+}
+
+.cards article {
+  border: 0;
+}
+
+.cards label {
+  letter-spacing: 0;
+}
+
+.features > div > .feature-icon {
+  display: block;
+  width: 35px;
+  height: 35px;
+  margin-bottom: 0;
+  color: #df1426;
+  overflow: visible;
+}
+
+@media (max-width: 800px) {
+  .hero-copy .kicker {
+    font-size: 9px;
+  }
+
+  .intro {
+    gap: 16px;
+  }
+
+  .intro > span {
+    padding-left: 16px;
+  }
+}
