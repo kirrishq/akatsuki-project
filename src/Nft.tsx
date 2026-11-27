@@ -49,7 +49,34 @@ const galleryItems = [
     name: 'Winter Rei',
     descriptor: 'Stillness before the next strike.',
   },
+  {
+    src: '/assets/nft-gallery/rei-red-tide.jpg',
+    code: 'REI / 007',
+    name: 'Crimson Trace',
+    descriptor: 'A red signal burning through the archive.',
+  },
+  {
+    src: '/assets/nft-gallery/rei-moon-sentinel.jpg',
+    code: 'REI / 008',
+    name: 'Night Watch',
+    descriptor: 'The last guard beneath a silent moon.',
+  },
+  {
+    src: '/assets/nft-gallery/rei-digital-ghost.jpg',
+    code: 'REI / 009',
+    name: 'Zero Signal',
+    descriptor: 'A memory refusing to disappear.',
+  },
+  {
+    src: '/assets/nft-gallery/rei-ash.jpg',
+    code: 'REI / 010',
+    name: 'Last Light',
+    descriptor: 'The dawn waits inside the blade.',
+  },
 ] as const
+
+type GalleryMode = 'strip' | 'grid'
+type GalleryPalette = 'mono' | 'red' | 'green' | 'yellow' | 'blue'
 
 function AnimatedIcon({ kind }: { kind: IconKind }) {
   if (kind === 'canvas') {
@@ -104,7 +131,16 @@ function AnimatedIcon({ kind }: { kind: IconKind }) {
 
 export default function Nft() {
   const ref = useRef<HTMLVideoElement>(null)
+  const galleryRef = useRef<HTMLElement>(null)
+  const galleryTarget = useRef(4.5)
+  const galleryPosition = useRef(4.5)
+  const pointerX = useRef<number | null>(null)
   const [selectedPiece, setSelectedPiece] = useState<(typeof galleryItems)[number] | null>(null)
+  const [galleryPos, setGalleryPos] = useState(4.5)
+  const [galleryMode, setGalleryMode] = useState<GalleryMode>('strip')
+  const [galleryPalette, setGalleryPalette] = useState<GalleryPalette>('red')
+  const [galleryReveal, setGalleryReveal] = useState(0)
+  const [galleryTitle, setGalleryTitle] = useState<string>(galleryItems[5].name)
 
   useEffect(() => {
     const v = ref.current!
@@ -251,6 +287,58 @@ export default function Nft() {
     return () => document.removeEventListener('keydown', handleEscape)
   }, [selectedPiece])
 
+  useEffect(() => {
+    let frame = 0
+    const tick = () => {
+      const delta = galleryTarget.current - galleryPosition.current
+      if (Math.abs(delta) > 0.001) {
+        galleryPosition.current += delta * 0.12
+        setGalleryPos(galleryPosition.current)
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  const moveGallery = (amount: number) => {
+    galleryTarget.current = Math.max(0, Math.min(galleryItems.length - 1, galleryTarget.current + amount))
+  }
+
+  const galleryActiveIndex = Math.max(0, Math.min(galleryItems.length - 1, Math.round(galleryPos)))
+
+  useEffect(() => {
+    const target = galleryItems[galleryActiveIndex]
+    const alphabet = 'REI/001CRIMSONZERO'
+    let cursor = 0
+    setGalleryReveal((value) => value + 1)
+    const scramble = window.setInterval(() => {
+      cursor += 1
+      const noise = Array.from({ length: target.name.length }, (_, index) => alphabet[(cursor * 3 + index * 5) % alphabet.length]).join('')
+      setGalleryTitle(cursor > 5 ? target.name : noise)
+      if (cursor > 7) window.clearInterval(scramble)
+    }, 55)
+    return () => window.clearInterval(scramble)
+  }, [galleryActiveIndex])
+
+  const handleGalleryPointerDown = (event: React.PointerEvent<HTMLElement>) => {
+    pointerX.current = event.clientX
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const handleGalleryPointerMove = (event: React.PointerEvent<HTMLElement>) => {
+    if (pointerX.current === null) return
+    const delta = event.clientX - pointerX.current
+    if (Math.abs(delta) > 16) {
+      moveGallery(-delta / 150)
+      pointerX.current = event.clientX
+    }
+  }
+
+  const handleGalleryPointerUp = () => {
+    pointerX.current = null
+  }
+
   return (
     <main className="nft">
       <section className="nft-hero" id="top">
@@ -299,31 +387,101 @@ export default function Nft() {
         </div>
       </section>
 
-      <section className="nft-gallery" id="gallery" aria-labelledby="gallery-title">
+      <section
+        ref={galleryRef}
+        className={`nft-gallery nft-gallery--${galleryPalette}`}
+        id="gallery"
+        aria-labelledby="gallery-title"
+        tabIndex={0}
+        onWheel={(event) => {
+          event.preventDefault()
+          moveGallery(event.deltaY > 0 ? 0.65 : -0.65)
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowRight' || event.key === 'ArrowDown') moveGallery(1)
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') moveGallery(-1)
+          if (event.key === 'Enter') setSelectedPiece(galleryItems[galleryActiveIndex])
+        }}
+        onPointerDown={handleGalleryPointerDown}
+        onPointerMove={handleGalleryPointerMove}
+        onPointerUp={handleGalleryPointerUp}
+        onPointerCancel={handleGalleryPointerUp}
+      >
+        <div className="nft-gallery-rim" aria-hidden="true" />
         <div className="nft-gallery-copy">
-          <p className="nft-gallery-eyebrow">THE REI ARCHIVE / 001—006</p>
-          <h2 id="gallery-title">Six faces of<br /><em>one legend.</em></h2>
-          <p>Each piece is a different signal from the same soul — captured between the last night and the first light. Select a card to step inside its frame.</p>
+          <p className="nft-gallery-eyebrow">VEKTOR LAB / REI ARCHIVE</p>
+          <p className="nft-gallery-description">Ten signals from one soul. Drag, scroll or use the arrows to move through the collection.</p>
         </div>
 
-        <div className="nft-gallery-stage" aria-label="Rei NFT collection">
-          {galleryItems.map((piece, index) => (
-            <button
-              key={piece.code}
-              type="button"
-              className={`nft-gallery-card nft-gallery-card--${index}`}
-              onClick={() => setSelectedPiece(piece)}
-              aria-label={`Open ${piece.name}, ${piece.code}`}
-            >
-              <span className="nft-gallery-card-image">
-                <img src={piece.src} alt={`${piece.name}, a Rei collectible`} loading="lazy" />
-              </span>
-              <span className="nft-gallery-card-meta">
-                <span>{piece.code}</span>
-                <strong>{piece.name}</strong>
-              </span>
-            </button>
-          ))}
+        <div className="nft-gallery-controls">
+          <div className="nft-gallery-palette" aria-label="Gallery palette">
+            {(['mono', 'red', 'green', 'yellow', 'blue'] as GalleryPalette[]).map((palette) => (
+              <button
+                key={palette}
+                type="button"
+                className={`nft-gallery-palette-button nft-gallery-palette-button--${palette}`}
+                aria-label={`Use ${palette} palette`}
+                aria-pressed={galleryPalette === palette}
+                onClick={() => setGalleryPalette(palette)}
+              />
+            ))}
+          </div>
+          <div className="nft-gallery-view-toggle" role="group" aria-label="Gallery view">
+            <button type="button" className={galleryMode === 'strip' ? 'is-active' : ''} onClick={() => setGalleryMode('strip')}>LIST</button>
+            <button type="button" className={galleryMode === 'grid' ? 'is-active' : ''} onClick={() => setGalleryMode('grid')}>GRID</button>
+          </div>
+        </div>
+
+        <div className={`nft-gallery-stage nft-gallery-stage--${galleryMode}`} aria-label="Rei NFT collection">
+          {galleryItems.map((piece, index) => {
+            const distance = index - galleryPos
+            const absoluteDistance = Math.abs(distance)
+            const spacing = window.innerWidth <= 800 ? 125 : 198
+            const cardStyle = galleryMode === 'strip'
+              ? {
+                  left: '50%',
+                  top: '50%',
+                  transform: `translate(-50%, -50%) translateX(${distance * spacing}px) translateY(${Math.min(absoluteDistance * absoluteDistance * 9, 170)}px) rotate(${distance * 5.5}deg) scale(${Math.max(0.64, 1 - absoluteDistance * 0.075)})`,
+                  zIndex: 30 - Math.round(absoluteDistance * 3),
+                  opacity: absoluteDistance > 5 ? 0 : 1,
+                }
+                : undefined
+            return (
+              <button
+                key={piece.code}
+                type="button"
+                className={`nft-gallery-card ${galleryActiveIndex === index ? 'is-active' : ''}`}
+                style={cardStyle}
+                onClick={() => {
+                  galleryTarget.current = index
+                  setSelectedPiece(piece)
+                }}
+                aria-label={`Open ${piece.name}, ${piece.code}`}
+              >
+                <span className="nft-gallery-card-image">
+                  <img src={piece.src} alt={`${piece.name}, a Rei collectible`} loading={index < 6 ? 'eager' : 'lazy'} />
+                  <span className="nft-gallery-glitch" key={`${galleryReveal}-${piece.code}`} aria-hidden="true">
+                    {Array.from({ length: 35 }, (_, block) => <i key={block} style={{ animationDelay: `${((index * 11 + block * 7) % 35) * 12}ms` }} />)}
+                  </span>
+                </span>
+                <span className="nft-gallery-card-meta">
+                  <span>{piece.code}</span>
+                  <strong>{piece.name}</strong>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="nft-gallery-bottomline">
+          <div className="nft-gallery-title-wrap">
+            <span className="nft-gallery-rule" />
+            <h2 id="gallery-title">{galleryTitle}</h2>
+            <span className="nft-gallery-index">{String(galleryActiveIndex + 1).padStart(2, '0')} / 10</span>
+          </div>
+          <button type="button" className="nft-gallery-cross" aria-label="Open active Rei artwork" onClick={() => setSelectedPiece(galleryItems[galleryActiveIndex])}>
+            <span />
+          </button>
         </div>
       </section>
 
@@ -352,7 +510,12 @@ export default function Nft() {
         >
           <div className="nft-gallery-modal-card">
             <button type="button" className="nft-gallery-modal-close" onClick={() => setSelectedPiece(null)} aria-label="Close artwork details">Close <span>×</span></button>
-            <img src={selectedPiece.src} alt={`${selectedPiece.name}, a Rei collectible`} />
+            <div className="nft-gallery-modal-art">
+              <img src={selectedPiece.src} alt={`${selectedPiece.name}, a Rei collectible`} />
+              <span className="nft-gallery-glitch" aria-hidden="true">
+                {Array.from({ length: 35 }, (_, block) => <i key={block} style={{ animationDelay: `${(block * 9) % 350}ms` }} />)}
+              </span>
+            </div>
             <div className="nft-gallery-modal-copy">
               <p>{selectedPiece.code}</p>
               <h2>{selectedPiece.name}</h2>
