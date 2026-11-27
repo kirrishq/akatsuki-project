@@ -8,7 +8,7 @@ export default function Nft() {
  const seek = () => { if (busy || !Number.isFinite(v.duration) || Math.abs(v.currentTime-target)<.015) return; busy=true; v.currentTime=target }
  const done = () => {busy=false; seek()}
  const move = (e: MouseEvent) => {if(prev!==null && Number.isFinite(v.duration)) {target=Math.max(0,Math.min(v.duration-.03,target+(e.clientX-prev)/innerWidth*.8*v.duration));seek()} prev=e.clientX}
- const reverseFromEnd = (now: number) => { if (!touchDevice || !Number.isFinite(v.duration)) return; v.pause(); v.autoplay = false; v.currentTime = Math.max(0, v.duration - .03); direction = -1; pauseUntil = now + 1000; lastFrame = now }
+ const reverseFromEnd = (now: number) => { if (!touchDevice || !Number.isFinite(v.duration)) return; v.pause(); v.autoplay = false; v.currentTime = Math.max(0, v.duration - turnLead); direction = -1; pauseUntil = now + 1000; lastFrame = now }
  const mobileLoop = (now: number) => {
   if (!touchDevice) return
   if (Number.isFinite(v.duration) && v.readyState >= HTMLMediaElement.HAVE_METADATA) {
