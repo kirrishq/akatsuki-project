@@ -3,7 +3,7 @@ const src = '/assets/kling_20261127_VIDEO_animate_1829_0.mp4'
 export default function Nft() {
  const ref = useRef<HTMLVideoElement>(null)
  useEffect(() => {
- const v = ref.current!; let prev: number | null = null; let target = 0; let busy = false; let frameId = 0; let direction: 1 | -1 = 1; let pauseUntil = 0; let lastFrame = 0; let playbackUnlockPending = false; let playbackUnlocked = false; const turnLead = .2
+ const v = ref.current!; let prev: number | null = null; let target = 0; let busy = false; let frameId = 0; let direction: 1 | -1 = -1; let pauseUntil = 0; let lastFrame = 0; let mobileStartReady = false; let playbackUnlockPending = false; let playbackUnlocked = false; const turnLead = .2
  const touchDevice = window.matchMedia('(hover: none), (pointer: coarse)').matches || navigator.maxTouchPoints > 0 || window.innerWidth <= 800
  const seek = () => { if (busy || !Number.isFinite(v.duration) || Math.abs(v.currentTime-target)<.015) return; busy=true; v.currentTime=target }
  const done = () => {busy=false; seek()}
@@ -13,7 +13,12 @@ export default function Nft() {
   if (!touchDevice) return
   if (Number.isFinite(v.duration) && v.readyState >= HTMLMediaElement.HAVE_METADATA) {
    if (!lastFrame) lastFrame = now
-   if (now < pauseUntil) lastFrame = now
+   if (!mobileStartReady) {
+    v.pause()
+    const startAt = Math.max(0, v.duration - turnLead)
+    if (Math.abs(v.currentTime - startAt) > .02) { v.currentTime = startAt; lastFrame = now }
+    else { mobileStartReady = true; direction = -1; lastFrame = now }
+   } else if (now < pauseUntil) lastFrame = now
    else if (direction === 1) {
     const delta = Math.min((now - lastFrame) / 1000, .1)
     lastFrame = now
