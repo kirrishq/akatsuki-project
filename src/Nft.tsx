@@ -15,9 +15,11 @@ export default function Nft() {
    if (!lastFrame) lastFrame = now
    if (now < pauseUntil) lastFrame = now
    else if (direction === 1) {
+    const delta = Math.min((now - lastFrame) / 1000, .1)
     lastFrame = now
-    if (v.currentTime >= v.duration - turnLead || v.ended) reverseFromEnd(now)
-    else if (v.paused) void v.play().catch(() => {})
+    const next = v.currentTime + delta
+    if (next >= v.duration - turnLead || v.ended) reverseFromEnd(now)
+    else { v.pause(); v.currentTime = next }
    } else {
     const delta = Math.min((now - lastFrame) / 1000, .1)
     lastFrame = now
@@ -37,7 +39,7 @@ export default function Nft() {
   playbackUnlockPending = true
   v.muted = true
   const playAttempt = v.play()
-  if (playAttempt) playAttempt.then(() => { playbackUnlocked = true }).catch(() => { playbackUnlockPending = false })
+  if (playAttempt) playAttempt.then(() => { v.pause(); playbackUnlocked = true }).catch(() => { playbackUnlockPending = false })
   else { playbackUnlocked = true; playbackUnlockPending = false }
   startMobileLoop()
  }
