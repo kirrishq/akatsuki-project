@@ -68,7 +68,7 @@ const galleryItems = [
     descriptor: 'A memory refusing to disappear.',
   },
   {
-    src: '/assets/nft-gallery/rei-ash.jpg',
+    src: '/assets/nft-gallery/rei-last-light.png',
     code: 'REI / 010',
     name: 'Last Light',
     descriptor: 'The dawn waits inside the blade.',
@@ -526,8 +526,8 @@ export default function Nft() {
             const absoluteDistance = Math.abs(distance)
             const mobile = window.innerWidth < 760
             const normalizedDistance = absoluteDistance * 0.1786 * (mobile ? 1.6 : 1)
-            const top = (mobile ? 31 : 25) - 3 * smoothstep(0.3, 0.45, normalizedDistance)
-            const bottom = (mobile ? 65 : 68.5) - 13.5 * smoothstep(0.12, 0.39, normalizedDistance)
+            const top = 6 - 3 * smoothstep(0.3, 0.45, normalizedDistance)
+            const bottom = 100 - 25 * smoothstep(0.12, 0.39, normalizedDistance)
             const cardStyle = {
               left: `calc(50% + ${distance * (mobile ? 33 : 17.86)}vw)`,
               top: `${top}%`,
@@ -564,7 +564,6 @@ export default function Nft() {
         </div>
 
         <h2 className="nft-gallery-title" id="gallery-title">{galleryTitle}</h2>
-        <span className="nft-gallery-footer-copy">EXPERIMENTS / REI</span>
       </section>
 
       <section className="nft-genesis" id="genesis">
@@ -575,7 +574,7 @@ export default function Nft() {
         <div className="cards">
           <article><div className="seal">零</div><label>THE FIRST GUARDIAN</label><strong>REI<small>001</small></strong><p>One original character. An unfolding mythology.</p></article>
           <article><div className="tiers"><div>● ASH <small>The forgotten</small></div><div>● EMBER <small>The awakened</small></div><div>● CRIMSON <small>The eternal</small></div></div><label>PROPOSED ART DIRECTIONS</label><strong>3 WORLDS</strong><p>Three chapters of the same soul.</p></article>
-          <div className="stack"><article><label>THE UNIVERSE</label><strong>AKATSUKI</strong><p>暁 — the first light after darkness.</p></article><article><label>● RELEASE STATUS</label><strong className="status">In the making ↗</strong><p>Concept stage · Mint date & supply TBA.</p></article></div>
+          <div className="stack"><article><label>THE UNIVERSE</label><strong>AKATSUKI</strong><p>暁 — the first light after darkness.</p></article><article><label>● RELEASE STATUS</label><strong className="status">In the making</strong><p>Concept stage · Mint date & supply TBA.</p></article></div>
         </div>
         <footer><a className="logo" href="#top">✥ AKATSUKI®</a><p>A fictional world. An original digital art concept.</p><a href="#top">Back to the dawn ↑</a></footer>
       </section>
